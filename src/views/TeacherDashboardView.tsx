@@ -184,6 +184,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({ onNa
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    // No profile changes are saved until the Ghana Card (both sides) is on file
+    if (!(profile?.ghana_card_front_url && profile?.ghana_card_back_url)) {
+      toast.error('Please upload the front and back of your Ghana Card before saving your profile.', 'Ghana Card Required');
+      document.getElementById('ghana-card-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     setSaving(true);
     const { error } = await saveProfile({
       full_name: fullName,
@@ -702,7 +708,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({ onNa
               </div>
 
               {/* Ghana Card Verification */}
-              <div className="space-y-4 border-b border-slate-100 pb-8">
+              <div id="ghana-card-section" className="space-y-4 border-b border-slate-100 pb-8 scroll-mt-24">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
                     <h3 className="font-heading font-bold text-slate-900 text-base flex items-center gap-2">

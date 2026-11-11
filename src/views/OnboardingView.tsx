@@ -41,8 +41,9 @@ const AVAILABILITY = [
 ];
 const LOCATION_SUGGESTIONS = ['Accra', 'East Legon, Accra', 'Tema', 'Kumasi', 'Takoradi', 'Cape Coast'];
 
-// Welcome is step 0 and has no progress bar; steps 1-5 are the numbered steps
-const STEPS = ['welcome', 'about', 'teaching', 'ghana-card', 'availability', 'review'] as const;
+// Welcome is step 0 and has no progress bar; steps 1-5 are the numbered steps.
+// The Ghana Card comes first: nothing else is saved until both sides are uploaded.
+const STEPS = ['welcome', 'ghana-card', 'about', 'teaching', 'availability', 'review'] as const;
 type Step = (typeof STEPS)[number];
 const NUMBERED_STEPS = STEPS.length - 1;
 
@@ -74,10 +75,10 @@ const draftFrom = (p: TeacherProfileRow | null, fallbackName: string, fallbackAv
 
 // Pick up where the teacher left off
 const resumeStep = (p: TeacherProfileRow | null): Step => {
-  if (!p || (!p.phone && !p.location)) return 'welcome';
+  if (!p) return 'welcome';
+  if (!p.ghana_card_front_url || !p.ghana_card_back_url) return !p.phone && !p.location ? 'welcome' : 'ghana-card';
   if (!p.full_name || !p.phone || !p.location) return 'about';
   if (!p.teaching_level || !p.qualification) return 'teaching';
-  if (!p.ghana_card_front_url || !p.ghana_card_back_url) return 'ghana-card';
   return 'availability';
 };
 
@@ -123,6 +124,14 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onNavigate }) =>
   const firstName = draft.full_name.trim().split(/\s+/)[0] || displayName.split(/\s+/)[0] || '';
   const hasSavedCard = Boolean(profile?.ghana_card_front_url && profile?.ghana_card_back_url);
 
+  // Every step after the Ghana Card refuses to save until both sides are on file
+  const requireCard = () => {
+    if (hasSavedCard) return true;
+    toast.error('Please add the front and back of your Ghana Card first. You cannot continue without it.', 'Ghana Card Required');
+    goTo('ghana-card');
+    return false;
+  };
+
   const save = async (updates: Partial<TeacherProfileRow>) => {
     setSaving(true);
     const { error } = await saveProfile(updates);
@@ -151,6 +160,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onNavigate }) =>
   };
 
   const nextFromAbout = async () => {
+    if (!requireCard()) return;
     if (draft.full_name.trim().split(/\s+/).length < 2) return toast.error('Please enter your first and last name.', 'Full Name Needed');
     if (draft.phone.replace(/\D/g, '').length < 9) return toast.error('Please enter a valid phone or WhatsApp number.', 'Phone Needed');
     if (!draft.location.trim()) return toast.error('Please tell us where you are based.', 'Location Needed');
@@ -160,11 +170,12 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onNavigate }) =>
   };
 
   const nextFromTeaching = async () => {
+    if (!requireCard()) return;
     if (!draft.teaching_level) return toast.error('Please choose the level you teach.', 'Teaching Level Needed');
     if (!draft.qualification.trim()) return toast.error('Please choose your highest qualification.', 'Qualification Needed');
     const headline = profile?.headline || `${draft.teaching_level} Teacher`;
     if (await save({ teaching_level: draft.teaching_level, qualification: draft.qualification.trim(), experience_years: draft.experience_years, headline })) {
-      goTo('ghana-card');
+      goTo('availability');
     }
   };
 
@@ -172,11 +183,11 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onNavigate }) =>
     if (isGhanaCardComplete(ghanaCard)) {
       if (await save({ ghana_card_front_url: ghanaCard.front?.url ?? '', ghana_card_back_url: ghanaCard.back?.url ?? '' })) {
         setReplacingCard(false);
-        goTo('availability');
+        goTo('about');
       }
       return;
     }
-    if (hasSavedCard && !replacingCard) return goTo('availability');
+    if (hasSavedCard && !replacingCard) return goTo('about');
     const uploading = ghanaCard.front?.status === 'uploading' || ghanaCard.back?.status === 'uploading';
     toast.error(
       uploading ? 'Please wait for your photos to finish uploading.' : 'Please add both the front and back of your Ghana Card.',
@@ -185,6 +196,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onNavigate }) =>
   };
 
   const nextFromAvailability = async () => {
+    if (!requireCard()) return;
     if (await save({ availability: draft.availability, salary_expectation: draft.salary_expectation.trim(), bio: draft.bio.trim() })) {
       goTo('review');
     }
@@ -290,14 +302,14 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onNavigate }) =>
           icon={Sparkles}
           title={firstName ? `Welcome, ${firstName}!` : 'Welcome to CEC!'}
           subtitle="Let's set up your teacher profile. It takes about 3 minutes, and you can stop and come back any time."
-          footer={nextButton(() => goTo('about'), "Let's get started")}
+          footer={nextButton(() => goTo('ghana-card'), "Let's get started")}
         >
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">You'll need</p>
           <div className="space-y-2.5">
             {[
+              { icon: IdCard, text: 'Your Ghana Card, front and back (required)' },
               { icon: Phone, text: 'Your phone or WhatsApp number' },
               { icon: BookOpen, text: 'Your teaching level and qualification' },
-              { icon: IdCard, text: 'Your Ghana Card (front and back)' },
               { icon: Camera, text: 'A clear photo of yourself (optional)' }
             ].map(({ icon: Icon, text }) => (
               <div key={text} className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">

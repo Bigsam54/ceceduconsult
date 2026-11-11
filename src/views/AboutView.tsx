@@ -36,7 +36,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, onOpenConsulta
       id: 'team-relations',
       name: 'Barbara Dwumfuor',
       position: 'Client Relations Coordinator',
-      imageUrl: 'https://res.cloudinary.com/qg0w6ewi/image/upload/v1793917335/Confident_Studio_Portrait_in_Blue.png'
+      imageUrl: 'https://res.cloudinary.com/qg0w6ewi/image/upload/v1794379601/1aa1ec74-70cb-469a-b63a-81f0c02137a0.png'
     },
     {
       id: 'team-marketing',

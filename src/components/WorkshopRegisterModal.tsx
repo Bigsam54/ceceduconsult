@@ -46,6 +46,8 @@ export const WorkshopRegisterModal: React.FC<WorkshopRegisterModalProps> = ({ wo
   const [whatsappGroupLink, setWhatsappGroupLink] = useState('');
   const [copied, setCopied] = useState(false);
   const [emailRequested, setEmailRequested] = useState(false);
+  // After registering, people must tap "Join WhatsApp Group" before they see the congratulations screen
+  const [groupJoined, setGroupJoined] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -63,15 +65,29 @@ export const WorkshopRegisterModal: React.FC<WorkshopRegisterModalProps> = ({ wo
       setWhatsappGroupLink('');
       setCopied(false);
       setEmailRequested(false);
+      setGroupJoined(false);
     }
   }, [isOpen, workshop]);
 
-  // Handle ESC key to close and body scroll lock
+  const showWhatsAppStep = registered && Boolean(whatsappGroupLink) && !groupJoined;
+  const showCongrats = registered && !showWhatsAppStep;
+
+  // Celebrate once the WhatsApp step is done (or right away when the workshop has no group)
+  useEffect(() => {
+    if (!showCongrats) return;
+    try {
+      confetti({ particleCount: 90, spread: 70, origin: { y: 0.5 } });
+    } catch {
+      // ignore
+    }
+  }, [showCongrats]);
+
+  // Handle ESC key to close and body scroll lock. The WhatsApp step cannot be dismissed.
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !showWhatsAppStep) {
         onClose();
       }
     };
@@ -83,7 +99,7 @@ export const WorkshopRegisterModal: React.FC<WorkshopRegisterModalProps> = ({ wo
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, showWhatsAppStep]);
 
   if (!isOpen || !workshop) return null;
 
@@ -123,11 +139,11 @@ export const WorkshopRegisterModal: React.FC<WorkshopRegisterModalProps> = ({ wo
     setWhatsappGroupLink(/^https:\/\/chat\.whatsapp\.com\//i.test(groupLink) ? groupLink : '');
     setEmailRequested(emailed);
     setRegistered(true);
-    try {
-      confetti({ particleCount: 90, spread: 70, origin: { y: 0.5 } });
-    } catch {
-      // ignore
-    }
+  };
+
+  // The link opens WhatsApp in a new tab/app; when they come back they see the congratulations screen
+  const joinGroup = () => {
+    setTimeout(() => setGroupJoined(true), 400);
   };
 
   const copyLink = async () => {
@@ -144,7 +160,7 @@ export const WorkshopRegisterModal: React.FC<WorkshopRegisterModalProps> = ({ wo
     <div className="fixed inset-0 z-50 overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4">
       {/* Backdrop */}
       <div
-        onClick={() => onClose()}
+        onClick={() => !showWhatsAppStep && onClose()}
         className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
         aria-hidden="true"
       />
@@ -158,68 +174,87 @@ export const WorkshopRegisterModal: React.FC<WorkshopRegisterModalProps> = ({ wo
         {/* Header */}
         <div className="bg-slate-900 px-5 py-4 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => onClose()}
-              className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer flex items-center gap-1 text-xs font-semibold shrink-0"
-              title="Go Back"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
+            {!showWhatsAppStep && (
+              <button
+                type="button"
+                onClick={() => onClose()}
+                className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer flex items-center gap-1 text-xs font-semibold shrink-0"
+                title="Go Back"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
             <div className="min-w-0">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#2ac0db]">
                 <Ticket className="w-3.5 h-3.5" /> Workshop Registration
               </span>
               <h3 className="text-sm sm:text-base font-heading font-bold text-white truncate">
-                {registered ? "You're registered!" : workshop.title}
+                {showWhatsAppStep ? 'One last step' : registered ? 'Congratulations!' : workshop.title}
               </h3>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onClose()}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer shrink-0"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!showWhatsAppStep && (
+            <button
+              type="button"
+              onClick={() => onClose()}
+              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer shrink-0"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Modal Body */}
         <div className="overflow-y-auto flex-1 p-5 sm:p-6 space-y-4 text-xs">
-          {registered ? (
+          {showWhatsAppStep ? (
+            <div className="py-4 text-center space-y-5">
+              <div className="w-20 h-20 rounded-3xl bg-[#25D366]/15 text-[#128C7E] flex items-center justify-center mx-auto">
+                <MessageCircle className="w-11 h-11 stroke-[2.2]" />
+              </div>
+              <div className="space-y-2">
+                <h4 className="text-xl font-heading font-extrabold text-slate-900">
+                  Join the workshop WhatsApp group
+                </h4>
+                <p className="text-slate-600 text-xs sm:text-sm max-w-sm mx-auto">
+                  Your seat is saved, {formData.name.split(/\s+/)[0]}. All updates, reminders, the joining details and workshop materials are shared in the WhatsApp group, so please join now.
+                </p>
+              </div>
+              <a
+                href={whatsappGroupLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={joinGroup}
+                className="w-full py-4 bg-[#25D366] hover:bg-[#1ebe5b] text-white text-sm font-extrabold rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-[#25D366]/30 animate-pulse hover:animate-none"
+              >
+                <MessageCircle className="w-5 h-5" /> Click here to join the WhatsApp group
+              </a>
+              <p className="text-[11px] text-slate-400">Step 2 of 3: join the group, then you're all set</p>
+            </div>
+          ) : showCongrats ? (
             <div className="py-2 text-center space-y-4">
               <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-10 h-10 stroke-[2.2]" />
               </div>
               <div className="space-y-1.5">
                 <h4 className="text-xl font-heading font-extrabold text-slate-900">
-                  See you there, {formData.name.split(/\s+/)[0]}!
+                  Congratulations, {formData.name.split(/\s+/)[0]}! 🎉
                 </h4>
                 <p className="text-slate-600 text-xs sm:text-sm max-w-sm mx-auto">
                   You're registered for <strong>{workshop.title}</strong>
-                  {seats > 1 ? ` (${seats} seats)` : ''}.
+                  {seats > 1 ? ` (${seats} seats)` : ''}
+                  {whatsappGroupLink ? ' and you have joined the workshop WhatsApp group' : ''}. See you there!
                 </p>
               </div>
 
-              {/* Workshop WhatsApp group: updates and reminders */}
+              {/* Backup in case WhatsApp didn't open */}
               {whatsappGroupLink && (
-                <div className="p-4 rounded-2xl bg-[#25D366]/10 border border-[#25D366]/30 text-left space-y-3">
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <MessageCircle className="w-4 h-4 text-[#128C7E]" /> Join the workshop WhatsApp group
-                    </p>
-                    <p className="text-xs text-slate-600 mt-1">Get updates, reminders and materials for this workshop.</p>
-                  </div>
-                  <a
-                    href={whatsappGroupLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full py-3 bg-[#25D366] hover:bg-[#1ebe5b] text-white font-bold rounded-xl flex items-center justify-center gap-2"
-                  >
-                    <MessageCircle className="w-4 h-4" /> Join WhatsApp Group
+                <p className="text-[11px] text-slate-500">
+                  WhatsApp didn't open?{' '}
+                  <a href={whatsappGroupLink} target="_blank" rel="noopener noreferrer" className="font-bold text-[#128C7E] hover:underline">
+                    Tap here to join the group again
                   </a>
-                </div>
+                </p>
               )}
 
               {/* Online workshops: the join link appears right away */}

@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Star,
   ShoppingBag,
-  BookOpen,
   FileCheck,
   Check,
   Quote,
@@ -96,11 +95,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </button>
 
               <button
-                onClick={() => onNavigate('reading-club')}
-                className="px-5 sm:px-6 py-3.5 sm:py-4 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl border border-white/15 transition-all text-sm sm:text-base flex items-center gap-2 cursor-pointer backdrop-blur-sm"
+                onClick={() => onNavigate('workshops')}
+                className="px-5 sm:px-6 py-3.5 sm:py-4 bg-[#fa7b2d] hover:bg-[#e86a1d] text-white font-extrabold rounded-xl shadow-lg shadow-[#fa7b2d]/30 transition-all text-sm sm:text-base flex items-center gap-2 cursor-pointer"
               >
-                <BookOpen className="w-4 h-4 text-[#2ac0db]" />
-                <span>The Reading Lounge</span>
+                <Sparkles className="w-4 h-4" />
+                <span>Register for a Workshop</span>
               </button>
             </div>
 

@@ -309,6 +309,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenL
               )}
             </div>
 
+            {/* Register for a Workshop: kept compact so the bar doesn't get crowded (desktop only) */}
+            <button
+              onClick={() => handleNav('workshops')}
+              className={`relative mx-0.5 px-2.5 xl:px-3 py-2 text-[13px] xl:text-sm font-extrabold rounded-xl transition-all duration-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                currentView === 'workshops'
+                  ? 'text-white bg-[#e86a1d] shadow-md shadow-[#fa7b2d]/30'
+                  : 'text-white bg-[#fa7b2d] hover:bg-[#e86a1d] shadow-sm shadow-[#fa7b2d]/30'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              <span><span className="hidden xl:inline">Register for a </span>Workshop</span>
+            </button>
+
             {/* About & Community Dropdown */}
             <div className="relative" ref={aboutRef}>
               <button

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, CalendarDays, MapPin, Sparkles } from 'lucide-react';
-import { ViewMode } from '../types';
+import { ViewMode, Workshop } from '../types';
 import { useWorkshops } from '../hooks/useWorkshops';
 import { isFreeWorkshop, upcomingWorkshops, workshopWhen } from '../utils/workshopDisplay';
 
@@ -15,7 +15,7 @@ interface HomeWorkshopBannerProps {
  */
 export const HomeWorkshopBanner: React.FC<HomeWorkshopBannerProps> = ({ onNavigate }) => {
   const { workshops, loading } = useWorkshops();
-  const upcoming = upcomingWorkshops(workshops);
+  const upcoming = upcomingWorkshops<Workshop>(workshops);
   const next = upcoming[0];
 
   if (loading || !next) return null;
