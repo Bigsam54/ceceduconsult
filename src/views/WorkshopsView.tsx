@@ -140,12 +140,12 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
       )}
 
       {/* Workshop Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6">
         {[...openWorkshops, ...closedWorkshops].map((wk, i, all) => (
           <React.Fragment key={wk.id}>
           {/* Past workshops: closed by the admin, showing how many people attended */}
           {wk.isClosed && !all[i - 1]?.isClosed && (
-            <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-end justify-between gap-2 pt-4 sm:pt-6">
+            <div className="xl:col-span-2 flex flex-col sm:flex-row sm:items-end justify-between gap-2 pt-4 sm:pt-6">
               <div>
                 <h2 className="text-xl sm:text-2xl font-heading font-extrabold text-slate-900">Past Workshops</h2>
                 <p className="text-sm text-slate-500">These workshops have taken place and are now closed.</p>
@@ -158,77 +158,65 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
             </div>
           )}
           <div
-            className={`bg-white rounded-3xl border shadow-2xs transition-all overflow-hidden flex flex-col justify-between group ${
+            className={`bg-white rounded-3xl border shadow-2xs transition-all overflow-hidden flex flex-col sm:flex-row group ${
               wk.isClosed ? 'border-slate-200' : 'border-slate-200/90 hover:shadow-lg hover:border-[#2ac0db]'
             }`}
           >
-            <div>
-              {/* Workshop flyer, or a branded header when there is no image */}
-              {wk.image ? (
-                <a
-                  href={wk.image}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block relative bg-slate-900 overflow-hidden"
-                  title="Open the full flyer"
-                >
-                  <img src={wk.image} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-60" />
-                  <img
-                    src={wk.image}
-                    alt={`${wk.title} flyer`}
-                    referrerPolicy="no-referrer"
-                    className="relative mx-auto h-72 sm:h-96 w-auto max-w-full object-contain"
-                  />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                    {wk.category && (
-                      <span className="px-3 py-1 bg-slate-950/70 backdrop-blur-md text-[#2ac0db] text-[11px] font-extrabold uppercase rounded-full">
-                        {wk.category}
-                      </span>
-                    )}
-                    {wk.isClosed ? (
-                      <span className="ml-auto px-3 py-1 bg-slate-900/85 backdrop-blur-md text-white text-[11px] font-extrabold uppercase rounded-full shadow flex items-center gap-1">
-                        <Lock className="w-3 h-3" /> Closed
-                      </span>
-                    ) : isFreeWorkshop(wk) && (
-                      <span className="ml-auto px-3 py-1 bg-emerald-500 text-white text-[11px] font-extrabold uppercase rounded-full shadow">Free</span>
-                    )}
-                  </div>
-                </a>
-              ) : (
-                <div className="p-6 sm:p-7 bg-gradient-to-br from-slate-950 to-[#0d3842] text-white relative overflow-hidden">
-                  <div className="absolute right-0 top-0 translate-x-4 -translate-y-4 opacity-10 pointer-events-none">
-                    <GraduationCap className="w-36 h-36" />
-                  </div>
-                  <div className="flex items-center justify-between relative z-10">
-                    {wk.category && (
-                      <span className="px-3 py-1 bg-white/10 backdrop-blur-md text-[#2ac0db] text-xs font-extrabold uppercase rounded-full border border-white/10">
-                        {wk.category}
-                      </span>
-                    )}
-                    <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5 ml-auto">
-                      {wk.isClosed
-                        ? <><Lock className="w-4 h-4 text-[#fa7b2d]" /> Closed</>
-                        : <><Award className="w-4 h-4 text-[#fa7b2d]" /> CEC Workshop</>}
-                    </span>
-                  </div>
-                </div>
-              )}
+            {/* Workshop flyer fills a fixed column (click for the full flyer), or a branded panel when there is no image */}
+            {wk.image ? (
+              <a
+                href={wk.image}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative block shrink-0 h-64 sm:h-auto sm:min-h-[18rem] sm:w-52 lg:w-60 overflow-hidden bg-slate-100"
+                title="Open the full flyer"
+              >
+                <img
+                  src={wk.image}
+                  alt={`${wk.title} flyer`}
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] ${wk.isClosed ? 'grayscale-[35%]' : ''}`}
+                />
+                {wk.isClosed ? (
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 bg-slate-900/85 backdrop-blur-md text-white text-[10px] font-extrabold uppercase rounded-full shadow flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Closed
+                  </span>
+                ) : isFreeWorkshop(wk) && (
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 bg-emerald-500 text-white text-[10px] font-extrabold uppercase rounded-full shadow">Free</span>
+                )}
+              </a>
+            ) : (
+              <div className="relative shrink-0 h-28 sm:h-auto sm:w-52 lg:w-60 bg-gradient-to-br from-slate-950 to-[#0d3842] text-white overflow-hidden flex items-center justify-center">
+                <GraduationCap className="w-20 h-20 opacity-15" />
+                <span className="absolute top-2.5 left-2.5 text-[10px] font-extrabold uppercase text-slate-200 flex items-center gap-1">
+                  {wk.isClosed
+                    ? <><Lock className="w-3.5 h-3.5 text-[#fa7b2d]" /> Closed</>
+                    : <><Award className="w-3.5 h-3.5 text-[#fa7b2d]" /> CEC Workshop</>}
+                </span>
+              </div>
+            )}
 
+            <div className="flex-1 min-w-0 flex flex-col justify-between">
               {/* Body */}
-              <div className="p-6 sm:p-7 space-y-4">
-                <h3 className="text-xl sm:text-2xl font-heading font-bold text-slate-900 group-hover:text-[#126373] transition-colors leading-snug">
+              <div className="p-5 sm:p-6 space-y-3">
+                {wk.category && (
+                  <span className="inline-block px-2.5 py-1 bg-[#2ac0db]/10 text-[#126373] text-[10px] font-extrabold uppercase rounded-full">
+                    {wk.category}
+                  </span>
+                )}
+                <h3 className="text-lg sm:text-xl font-heading font-bold text-slate-900 group-hover:text-[#126373] transition-colors leading-snug">
                   {wk.title}
                 </h3>
 
                 {wk.description && (
-                  <p className="text-slate-600 text-sm sm:text-base leading-relaxed whitespace-pre-line">
+                  <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line line-clamp-4">
                     {wk.description}
                   </p>
                 )}
 
-                {/* Details Pills */}
+                {/* Details */}
                 {(workshopWhen(wk) || wk.venue || hasSeatLimit(wk) || wk.isClosed) && (
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2.5 text-xs sm:text-sm font-semibold text-slate-700">
+                  <div className="space-y-1.5 text-xs sm:text-sm font-semibold text-slate-700">
                     {workshopWhen(wk) && (
                       <div className="flex items-center gap-2.5">
                         <Calendar className="w-4 h-4 text-[#2ac0db] shrink-0" />
@@ -255,31 +243,30 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
                   </div>
                 )}
               </div>
-            </div>
 
             {/* Footer Action */}
             {wk.isClosed ? (
-            <div className="px-6 sm:px-7 pb-6 sm:pb-7 pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="w-11 h-11 rounded-2xl bg-[#126373]/10 text-[#126373] flex items-center justify-center shrink-0">
+            <div className="px-5 sm:px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-10 h-10 rounded-xl bg-[#126373]/10 text-[#126373] flex items-center justify-center shrink-0">
                   <Users className="w-5 h-5" />
                 </span>
                 <div>
                   <span className="text-xs text-slate-400 block font-medium">Participants</span>
-                  <span className="text-lg sm:text-xl font-extrabold text-slate-900">
+                  <span className="text-base sm:text-lg font-extrabold text-slate-900">
                     {wk.attendeesCount > 0 ? `${wk.attendeesCount.toLocaleString()} attended` : 'Completed'}
                   </span>
                 </div>
               </div>
-              <span className="px-4 sm:px-5 py-2.5 sm:py-3 bg-slate-100 text-slate-500 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-1.5">
-                <Lock className="w-4 h-4" /> Workshop Closed
+              <span className="px-3.5 py-2.5 bg-slate-100 text-slate-500 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-1.5 whitespace-nowrap">
+                <Lock className="w-4 h-4" /> Closed
               </span>
             </div>
             ) : (
-            <div className="px-6 sm:px-7 pb-6 sm:pb-7 pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+            <div className="px-5 sm:px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3">
               <div>
                 <span className="text-xs text-slate-400 block font-medium">Fee</span>
-                <span className={`text-lg sm:text-xl font-extrabold ${isFreeWorkshop(wk) ? 'text-emerald-600' : 'text-slate-900'}`}>{workshopPriceLabel(wk)}</span>
+                <span className={`text-base sm:text-lg font-extrabold ${isFreeWorkshop(wk) ? 'text-emerald-600' : 'text-slate-900'}`}>{workshopPriceLabel(wk)}</span>
               </div>
 
               <button
@@ -292,6 +279,7 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
               </button>
             </div>
             )}
+            </div>
 
           </div>
           </React.Fragment>
