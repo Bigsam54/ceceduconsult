@@ -136,6 +136,10 @@ export interface Workshop {
   totalSeats: number;
   description: string;
   image: string;
+  // Set by the admin once the workshop is over: no more registrations, shown as a past workshop
+  isClosed: boolean;
+  // Participants who actually attended, entered by the admin when closing
+  attendeesCount: number;
 }
 
 export interface CECSpaceProject {

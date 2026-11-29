@@ -70,7 +70,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onNaviga
 
   // Real data, all from Supabase
   const teacherApplications = useTeacherApplications();
-  const { workshops, createWorkshop, updateWorkshop, deleteWorkshop, getPrivateLinks } = useWorkshops();
+  const { workshops, createWorkshop, updateWorkshop, deleteWorkshop, closeWorkshop, reopenWorkshop, getPrivateLinks } = useWorkshops();
   const { products, createProduct, updateProduct, deleteProduct } = useStoreProducts();
   const inquiriesData = useInquiries();
   const activityData = useActivityLog();
@@ -348,6 +348,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onNaviga
               onCreate={() => { setEditingWorkshop(null); setWorkshopModalOpen(true); }}
               onEdit={(ws) => { setEditingWorkshop(ws); setWorkshopModalOpen(true); }}
               onDelete={deleteWorkshop}
+              onCloseWorkshop={closeWorkshop}
+              onReopenWorkshop={reopenWorkshop}
             />
           )}
 

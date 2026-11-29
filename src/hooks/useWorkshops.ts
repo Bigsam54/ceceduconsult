@@ -14,6 +14,9 @@ interface WorkshopRow {
   total_seats: number;
   description: string;
   image: string;
+  // Missing until migration 0014 has been run
+  is_closed?: boolean;
+  attendees_count?: number;
 }
 
 const rowToWorkshop = (r: WorkshopRow): Workshop => ({
@@ -27,12 +30,15 @@ const rowToWorkshop = (r: WorkshopRow): Workshop => ({
   availableSeats: r.available_seats,
   totalSeats: r.total_seats,
   description: r.description,
-  image: r.image
+  image: r.image,
+  isClosed: Boolean(r.is_closed),
+  attendeesCount: r.attendees_count ?? 0
 });
 
 // The meeting link and WhatsApp group link are private (admin only) and stored
 // separately from the public workshop row
-export type WorkshopInput = Omit<Workshop, 'id'> & { meetingLink?: string; whatsappGroupLink?: string };
+// Closing is done separately (closeWorkshop / reopenWorkshop), not through the edit form
+export type WorkshopInput = Omit<Workshop, 'id' | 'isClosed' | 'attendeesCount'> & { meetingLink?: string; whatsappGroupLink?: string };
 
 export interface WorkshopPrivateLinks {
   meetingLink: string;
@@ -118,6 +124,27 @@ export const useWorkshops = () => {
     return { error: null };
   }, [refresh]);
 
+  /** Admin only: mark a finished workshop as closed and record how many people attended */
+  const closeWorkshop = useCallback(async (id: string, attendeesCount: number) => {
+    if (!supabase) return { error: 'Backend not connected yet.' };
+    const { error: updateError } = await supabase
+      .from('workshops')
+      .update({ is_closed: true, attendees_count: Math.max(0, Math.round(attendeesCount)) })
+      .eq('id', id);
+    if (updateError) return { error: updateError.message };
+    await refresh();
+    return { error: null };
+  }, [refresh]);
+
+  /** Admin only: open a closed workshop for registration again */
+  const reopenWorkshop = useCallback(async (id: string) => {
+    if (!supabase) return { error: 'Backend not connected yet.' };
+    const { error: updateError } = await supabase.from('workshops').update({ is_closed: false }).eq('id', id);
+    if (updateError) return { error: updateError.message };
+    await refresh();
+    return { error: null };
+  }, [refresh]);
+
   /** Admin only: the private meeting link and WhatsApp group link of a workshop */
   const getPrivateLinks = useCallback(async (id: string): Promise<WorkshopPrivateLinks> => {
     if (!supabase) return { meetingLink: '', whatsappGroupLink: '' };
@@ -128,7 +155,7 @@ export const useWorkshops = () => {
     };
   }, []);
 
-  return { workshops, loading, error, createWorkshop, updateWorkshop, deleteWorkshop, getPrivateLinks };
+  return { workshops, loading, error, createWorkshop, updateWorkshop, deleteWorkshop, closeWorkshop, reopenWorkshop, getPrivateLinks };
 };
 
 export interface WorkshopRegistration {

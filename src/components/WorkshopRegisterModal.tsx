@@ -108,6 +108,10 @@ export const WorkshopRegisterModal: React.FC<WorkshopRegisterModalProps> = ({ wo
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (workshop.isClosed) {
+      toast.error('This workshop has already taken place and is closed for registration.', 'Workshop Closed');
+      return;
+    }
     if (attending === 'school' && !formData.schoolName.trim()) {
       toast.error('Please enter your school name.', 'School Needed');
       return;

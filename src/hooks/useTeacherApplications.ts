@@ -5,8 +5,10 @@ import type { TeacherProfileRow } from '../context/TeacherProfileContext';
 export type VerificationStatus = TeacherProfileRow['verification_status'];
 
 /**
- * Admin-only: every registered teacher profile, newest first, with the
- * ability to approve or reject their verification (RLS allows admins only).
+ * Admin-only: teacher profiles that have finished onboarding (details, teaching
+ * info and Ghana Card), newest first, with the ability to approve or reject their
+ * verification (RLS allows admins only). Accounts that only signed in (e.g. with
+ * Google) and never finished are left out until they submit their profile.
  */
 export const useTeacherApplications = () => {
   const [applications, setApplications] = useState<TeacherProfileRow[]>([]);
@@ -22,6 +24,7 @@ export const useTeacherApplications = () => {
     const { data, error: fetchError } = await supabase
       .from('teacher_profiles')
       .select('*')
+      .eq('onboarding_completed', true)
       .order('created_at', { ascending: false });
 
     if (fetchError) {

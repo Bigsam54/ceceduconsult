@@ -16,7 +16,9 @@ import {
   School,
   Plus,
   Phone,
-  CalendarClock
+  CalendarClock,
+  Lock,
+  Users
 } from 'lucide-react';
 
 interface WorkshopsViewProps {
@@ -40,6 +42,15 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
   const filteredWorkshops = selectedCategory === 'All'
     ? workshops
     : workshops.filter(w => w.category === selectedCategory);
+
+  // Open workshops are listed first; closed ones follow under "Past Workshops"
+  const openWorkshops = filteredWorkshops.filter((w) => !w.isClosed);
+  const closedWorkshops = filteredWorkshops.filter((w) => w.isClosed);
+  const totalAttended = workshops.reduce((sum, w) => sum + (w.isClosed ? w.attendeesCount : 0), 0);
+  const attendedLabel = (w: Workshop) =>
+    w.attendeesCount > 0
+      ? `${w.attendeesCount.toLocaleString()} participant${w.attendeesCount === 1 ? '' : 's'} attended`
+      : 'This workshop has taken place';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8 sm:space-y-12">
@@ -110,7 +121,7 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
         <p className="text-center text-sm text-slate-500 font-semibold py-8">Loading workshops...</p>
       )}
 
-      {!loading && filteredWorkshops.length === 0 && (
+      {!loading && openWorkshops.length === 0 && (
         <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 sm:p-10 text-center space-y-3">
           <div className="w-14 h-14 rounded-2xl bg-[#126373]/10 text-[#126373] flex items-center justify-center mx-auto">
             <CalendarClock className="w-7 h-7" />
@@ -130,10 +141,26 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
 
       {/* Workshop Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-        {filteredWorkshops.map((wk) => (
+        {[...openWorkshops, ...closedWorkshops].map((wk, i, all) => (
+          <React.Fragment key={wk.id}>
+          {/* Past workshops: closed by the admin, showing how many people attended */}
+          {wk.isClosed && !all[i - 1]?.isClosed && (
+            <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-end justify-between gap-2 pt-4 sm:pt-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-heading font-extrabold text-slate-900">Past Workshops</h2>
+                <p className="text-sm text-slate-500">These workshops have taken place and are now closed.</p>
+              </div>
+              {totalAttended > 0 && (
+                <p className="inline-flex self-start sm:self-auto items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#126373]/10 text-[#126373] text-xs sm:text-sm font-extrabold">
+                  <Users className="w-4 h-4" /> {totalAttended.toLocaleString()} participants so far
+                </p>
+              )}
+            </div>
+          )}
           <div
-            key={wk.id}
-            className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-[#2ac0db] transition-all overflow-hidden flex flex-col justify-between group"
+            className={`bg-white rounded-3xl border shadow-2xs transition-all overflow-hidden flex flex-col justify-between group ${
+              wk.isClosed ? 'border-slate-200' : 'border-slate-200/90 hover:shadow-lg hover:border-[#2ac0db]'
+            }`}
           >
             <div>
               {/* Workshop flyer, or a branded header when there is no image */}
@@ -158,7 +185,11 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
                         {wk.category}
                       </span>
                     )}
-                    {isFreeWorkshop(wk) && (
+                    {wk.isClosed ? (
+                      <span className="ml-auto px-3 py-1 bg-slate-900/85 backdrop-blur-md text-white text-[11px] font-extrabold uppercase rounded-full shadow flex items-center gap-1">
+                        <Lock className="w-3 h-3" /> Closed
+                      </span>
+                    ) : isFreeWorkshop(wk) && (
                       <span className="ml-auto px-3 py-1 bg-emerald-500 text-white text-[11px] font-extrabold uppercase rounded-full shadow">Free</span>
                     )}
                   </div>
@@ -175,7 +206,9 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
                       </span>
                     )}
                     <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5 ml-auto">
-                      <Award className="w-4 h-4 text-[#fa7b2d]" /> CEC Workshop
+                      {wk.isClosed
+                        ? <><Lock className="w-4 h-4 text-[#fa7b2d]" /> Closed</>
+                        : <><Award className="w-4 h-4 text-[#fa7b2d]" /> CEC Workshop</>}
                     </span>
                   </div>
                 </div>
@@ -194,7 +227,7 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
                 )}
 
                 {/* Details Pills */}
-                {(workshopWhen(wk) || wk.venue || hasSeatLimit(wk)) && (
+                {(workshopWhen(wk) || wk.venue || hasSeatLimit(wk) || wk.isClosed) && (
                   <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2.5 text-xs sm:text-sm font-semibold text-slate-700">
                     {workshopWhen(wk) && (
                       <div className="flex items-center gap-2.5">
@@ -208,7 +241,12 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
                         <span>{wk.venue}</span>
                       </div>
                     )}
-                    {hasSeatLimit(wk) && (
+                    {wk.isClosed ? (
+                      <div className="flex items-center gap-2.5">
+                        <Users className="w-4 h-4 text-[#126373] shrink-0" />
+                        <span>{attendedLabel(wk)}</span>
+                      </div>
+                    ) : hasSeatLimit(wk) && (
                       <div className="flex items-center gap-2.5">
                         <Ticket className="w-4 h-4 text-[#126373] shrink-0" />
                         <span>{isSoldOut(wk) ? 'Fully booked' : `${wk.availableSeats} of ${wk.totalSeats} seats remaining`}</span>
@@ -220,6 +258,24 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
             </div>
 
             {/* Footer Action */}
+            {wk.isClosed ? (
+            <div className="px-6 sm:px-7 pb-6 sm:pb-7 pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="w-11 h-11 rounded-2xl bg-[#126373]/10 text-[#126373] flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5" />
+                </span>
+                <div>
+                  <span className="text-xs text-slate-400 block font-medium">Participants</span>
+                  <span className="text-lg sm:text-xl font-extrabold text-slate-900">
+                    {wk.attendeesCount > 0 ? `${wk.attendeesCount.toLocaleString()} attended` : 'Completed'}
+                  </span>
+                </div>
+              </div>
+              <span className="px-4 sm:px-5 py-2.5 sm:py-3 bg-slate-100 text-slate-500 font-bold text-xs sm:text-sm rounded-xl flex items-center gap-1.5">
+                <Lock className="w-4 h-4" /> Workshop Closed
+              </span>
+            </div>
+            ) : (
             <div className="px-6 sm:px-7 pb-6 sm:pb-7 pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
               <div>
                 <span className="text-xs text-slate-400 block font-medium">Fee</span>
@@ -235,8 +291,10 @@ export const WorkshopsView: React.FC<WorkshopsViewProps> = ({ onRegisterWorkshop
                 {!isSoldOut(wk) && <ArrowRight className="w-4 h-4" />}
               </button>
             </div>
+            )}
 
           </div>
+          </React.Fragment>
         ))}
       </div>
 

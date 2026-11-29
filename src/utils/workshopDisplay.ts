@@ -42,10 +42,12 @@ export const parseWorkshopDate = (w: Pick<Workshop, 'date'>): Date | null => {
 /**
  * Workshops that haven't happened yet, soonest first. Workshops without a readable
  * date are kept (after the dated ones) so a newly uploaded workshop still shows.
+ * Closed workshops are never upcoming.
  */
-export const upcomingWorkshops = <T extends Pick<Workshop, 'date'>>(workshops: T[], now = new Date()): T[] => {
+export const upcomingWorkshops = <T extends Pick<Workshop, 'date' | 'isClosed'>>(workshops: T[], now = new Date()): T[] => {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return workshops
+    .filter((w) => !w.isClosed)
     .map((w, index) => ({ w, index, time: parseWorkshopDate(w)?.getTime() ?? null }))
     .filter(({ time }) => time === null || time >= startOfToday)
     .sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity) || b.index - a.index)
